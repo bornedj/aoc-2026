@@ -1,13 +1,15 @@
 module DayOne where
-import qualified Data.IntMap.Strict as IntMap
+
+import Data.IntMap.Strict qualified as IntMap
 import Data.List (sortBy)
-import Data.Ord (Down(..), comparing)
+import Data.Ord (Down (..), comparing)
 
 input :: IO String
 input = readFile "src/assets/day-one-input.txt"
 
 solve :: ((Int, Int) -> (Int, Int) -> Ordering) -> String -> Int
-solve comparison = product 
+solve comparison =
+  product
     . take 3
     . map fst
     . sortBy comparison
