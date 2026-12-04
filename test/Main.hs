@@ -1,4 +1,10 @@
 module Main (main) where
 
+import Test.Hspec
+import DayOne
+
 main :: IO ()
-main = putStrLn "Test suite not yet implemented."
+main = hspec $ do
+    describe "day one" $ do
+        it "returns the correct result for my input" $ do
+            multiplyThreeMostCommonCodes `shouldBe` return 52416072

@@ -73,16 +73,16 @@ library
     import:           ghc-options
 
     -- Modules exported by the library.
-    exposed-modules:  MyLib
+    exposed-modules: DayOne
 
     -- Modules included in this library but not exported.
-    -- other-modules:
+    -- other-modules: DayOne
 
     -- LANGUAGE extensions used by modules in this package.
     -- other-extensions:
 
     -- Other library packages from which modules are imported.
-    build-depends:    base ^>=4.21.3.0
+    build-depends:    base ^>=4.21.3.0, containers
 
     -- Directories containing source files.
     hs-source-dirs:   src
@@ -121,4 +121,5 @@ test-suite aoc2026-test
     -- Test dependencies.
     build-depends:
         base ^>=4.21.3.0,
-        aoc2026
+        aoc2026,
+        hspec
