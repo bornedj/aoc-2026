@@ -24,11 +24,11 @@ computeTravelDistance :: IO Int
 computeTravelDistance = solve <$> input
 
 -- solving with arithmetic in place of cycle solution
-travel :: String -> Int
-travel input = sum $ zipWith distance positions (drop 1 positions)
+travel' :: String -> Int
+travel' input = sum $ zipWith distance positions (drop 1 positions)
     where
         positions = 0 : map (fromJust . (`elemIndex` pattern)) input
         distance from to = (to - from - 1) `mod` length pattern + 1
 
 computeTravelDistance' :: IO Int
-computeTravelDistance' = travel <$> input
+computeTravelDistance' = travel' <$> input
