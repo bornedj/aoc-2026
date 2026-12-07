@@ -9,14 +9,17 @@ main = hspec $ do
     describe "day one" $ do
         describe "part one" $ do
             it "returns the correct result for my input" $ do
-                multiplyThreeMostCommonCodes `shouldBe` pure 52416072
+                multiplyThreeMostCommonCodes `shouldReturn` 52416072
         describe "part two" $ do
             it "returns the correct result for my input" $ do
-                multiplyThreeLeastCommonCodes `shouldBe` pure 21901376
+                multiplyThreeLeastCommonCodes `shouldReturn` 21901376
     describe "day two" $
         describe "part one" $ do
             it "returns the correct result for my input" $ do
-                computeTravelDistance `shouldBe` pure 3840
+                computeTravelDistance `shouldReturn` 3840
             it "returns correct result with modulo solution" $ do
-                computeTravelDistance' `shouldBe` pure 3840
+                computeTravelDistance' `shouldReturn` 3840
 
+        describe "part two" $ do
+            it "returns the correct result for my input" $ do
+                computeMaxTravelDistance `shouldReturn` 6493
