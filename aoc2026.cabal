@@ -73,7 +73,7 @@ library
     import:           ghc-options
 
     -- Modules exported by the library.
-    exposed-modules: DayOne DayTwo DayThree
+    exposed-modules: DayOne DayTwo DayThree DayFour
 
     -- Modules included in this library but not exported.
     -- other-modules: DayOne
