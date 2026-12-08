@@ -1,5 +1,7 @@
 module DayThree where
 
+import Data.Set qualified as S
+
 data ForestCell = Tree | Ground deriving (Show)
 
 parseForestCell :: Char -> Maybe ForestCell
@@ -19,19 +21,20 @@ solve :: [[ForestCell]] -> Int
 solve forest =
   length
     [ ()
-    | (row, col) <- treePositions,
+    | (row, col) <- S.toList treePositions,
       k <- [1 .. maxSide row col],
-      all (`elem` treePositions) [(row, col + k), (row + k, col), (row + k, col + k)]
+      all (`S.member` treePositions) [(row, col + k), (row + k, col), (row + k, col + k)]
     ]
   where
     height = length forest
     width = length $ head forest
     maxSide r c = min (width - 1 - c) (height - 1 - r)
     treePositions =
-      [ (row, column)
-      | (row, cells) <- zip [0 ..] forest,
-        (column, Tree) <- zip [0 ..] cells
-      ]
+      S.fromList
+        [ (row, column)
+        | (row, cells) <- zip [0 ..] forest,
+          (column, Tree) <- zip [0 ..] cells
+        ]
 
 countTreeSquares :: IO Int
 countTreeSquares = solve <$> readForest
