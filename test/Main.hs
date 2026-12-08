@@ -1,9 +1,12 @@
+{-# LANGUAGE MultilineStrings #-}
+
 module Main (main) where
 
 import Test.Hspec
 import DayOne
 import DayTwo
 import DayThree
+import DayFour
 
 main :: IO ()
 main = hspec $ do
@@ -30,3 +33,28 @@ main = hspec $ do
         describe "part two" $ do
             it "returns the correct result for my input" $ do
                 countRotatedTreeSquares `shouldReturn` 1219
+    describe "day four" $ do
+        let shortestLength = fmap (length . findShortestInstruction) . traverse parseColor
+        describe "part one" $ do
+            it "returns example one" $ do
+                let barcode = "o??v???y"
+                shortestLength barcode `shouldBe` Just 5
+            it "returns example two" $ do
+                let barcode = "??bg?v??"
+                shortestLength barcode `shouldBe` Just 4
+            it "returns example three" $ do
+                let barcode = "??b?????"
+                shortestLength barcode `shouldBe` Just 1
+            it "returns example four" $ do
+                let barcode = "?rv"
+                shortestLength barcode `shouldBe` Just 2
+            it "returns the example input" $ do
+                sum <$> traverse shortestLength (lines exampleBarcodes) `shouldBe` Just 16
+
+exampleBarcodes :: String
+exampleBarcodes = """rgbrgbrgbr
+?rv
+o??v???y
+??bg?v??
+??b?????
+???"""
