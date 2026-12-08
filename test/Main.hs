@@ -27,3 +27,6 @@ main = hspec $ do
         describe "part one" $ do
             it "returns the correct result for my input" $ do
                 countTreeSquares `shouldReturn` 300
+        describe "part two" $ do
+            it "returns the correct result for my input" $ do
+                countRotatedTreeSquares `shouldReturn` 1219
