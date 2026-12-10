@@ -1,6 +1,6 @@
 module DayFour where
 
-data Color = R | O | Y | G | B | V | Wildcard deriving (Show)
+data Color = R | O | Y | G | B | V | Wildcard deriving (Show, Eq)
 
 type Barcode = [Color]
 
@@ -21,6 +21,12 @@ readBarcodes :: IO [Barcode]
 readBarcodes = do
     parsed <- traverse (traverse parseColor) . lines <$> readFile "src/assets/day-four-input.txt"
     maybe (fail "unexpected characters in input") pure parsed
+
+isValidInstruction :: Barcode -> Instructions -> Bool
+isValidInstruction barcode instructions =
+    let codeLength = length barcode
+        repeatedInstruction = take codeLength $ cycle instructions
+    in all (\(instruction, code) -> code == Wildcard || instruction == code) (zip repeatedInstruction barcode)
 
 findShortestInstruction :: Barcode -> Instructions
 findShortestInstruction barcode = undefined
