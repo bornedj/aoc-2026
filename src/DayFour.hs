@@ -1,4 +1,5 @@
 module DayFour where
+import Data.List (group)
 
 data Color = R | O | Y | G | B | V | Wildcard deriving (Show, Eq)
 
@@ -27,6 +28,12 @@ isValidInstruction barcode instructions =
     let codeLength = length barcode
         repeatedInstruction = take codeLength $ cycle instructions
     in all (\(instruction, code) -> code == Wildcard || instruction == code) (zip repeatedInstruction barcode)
+
+splitBarcode :: Barcode -> [(Color, Int)] 
+splitBarcode barcode = map countGroupLength $ group barcode
+    where
+        countGroupLength colorGroup@(color:_) = (color, length colorGroup)
+        countGroupLength [] = error "should be no empty inputs in read file"
 
 findShortestInstruction :: Barcode -> Instructions
 findShortestInstruction barcode = undefined
