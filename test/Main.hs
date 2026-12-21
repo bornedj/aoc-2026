@@ -2,7 +2,6 @@
 
 module Main (main) where
 
-import Control.Monad (join)
 import Test.Hspec
 
 import DayOne
@@ -36,7 +35,7 @@ main = hspec $ do
             it "returns the correct result for my input" $ do
                 countRotatedTreeSquares `shouldReturn` 1219
     describe "day four" $ do
-        let shortestLength = fmap length . join . fmap findShortestInstruction . traverse parseColor
+        let shortestLength = fmap length . fmap findShortestInstruction . traverse parseColor
         describe "part one" $ do
             it "returns example one" $ do
                 let barcode = "o??v???y"
@@ -52,6 +51,9 @@ main = hspec $ do
                 shortestLength barcode `shouldBe` Just 2
             it "returns the example input" $ do
                 sum <$> traverse shortestLength (lines exampleBarcodes) `shouldBe` Just 16
+            it "returns my unique output" $ do
+                computeTotalInstructions `shouldReturn` 7909
+                
 
 exampleBarcodes :: String
 exampleBarcodes = """rgbrgbrgbr

@@ -1,8 +1,6 @@
 module DayFour where
 
-import Data.List (find)
-import Data.Map qualified as Map
-import Data.Set qualified as Set
+import Data.List (find, nub, unfoldr, transpose)
 import Data.Maybe (fromMaybe)
 
 data Color = R | O | Y | G | B | V | Wildcard deriving (Show, Eq, Ord)
@@ -27,50 +25,38 @@ readBarcodes = do
   parsed <- traverse (traverse parseColor) . lines <$> readFile "src/assets/day-four-input.txt"
   maybe (fail "unexpected characters in input") pure parsed
 
--- use modulo to group by positions
--- consider R?GR?GRRG, with a group size of three
+-- group by positions consider R?GR?GRRG, with a group size of three
 -- R?GR?GRRG
 -- 012012012
 -- all positions are equivalent
-modCodes :: Barcode -> Int -> [(Int, Color)]
-modCodes code groupSize = zipWith (\color index -> (index `mod` groupSize, color)) code [0 ..]
+chunksOf :: Int -> [a] -> [[a]]
+chunksOf chunkSize = unfoldr (\chunk -> if null chunk then Nothing else Just (splitAt chunkSize chunk))
 
-codeMap :: [(Int, Color)] -> Map.Map Int [Color]
-codeMap modcode = Map.fromListWith (++) [(k, [v]) | (k, v) <- modcode]
+-- Groupings are done through chunking.
+-- Transposing aligns the positions.
+-- A chunk size is valid when the position list
+-- contains exactly one color, or one Color and the wildcard
+isValidChunkSize :: [[Color]] -> Bool
+isValidChunkSize = all (predicate . nub) . transpose
+    where
+        predicate distinctPosColors = case length distinctPosColors of
+            1 -> True
+            2 -> Wildcard `elem` distinctPosColors
+            _ -> False
 
-isValidMap :: Map.Map Int [Color] -> Bool
-isValidMap m = all predicate $ Map.toList m
-  where
-    predicate (_, positions) = case length (Set.fromList positions) of
-      0 -> error "a color must exist in the pattern"
-      1 -> True
-      2 -> Wildcard `elem` positions
-      _ -> False
+shortestCodeChunk :: Barcode -> [[Color]]
+shortestCodeChunk code = fromMaybe [] $ find isValidChunkSize $ map (`chunksOf` code) [1..(length code)]
 
-shortestCodeMap :: Barcode -> Maybe (Map.Map Int [Color])
-shortestCodeMap barcode = find isValidMap $ map (codeMap . modCodes barcode) [1..(length barcode)]
+validChunksToInstruction :: [[Color]] -> Instructions
+validChunksToInstruction = map pickColor . transpose
+    where
+        pickColor = fromMaybe R . find (/= Wildcard)
 
-codeMapToInstruction :: Map.Map Int [Color] -> Instructions
-codeMapToInstruction = foldr (\(_, colors) acc -> fromMaybe R (find (/= Wildcard) colors):acc) [] . Map.toList
+findShortestInstruction :: Barcode -> Instructions
+findShortestInstruction = validChunksToInstruction . shortestCodeChunk
 
-findShortestInstruction :: Barcode -> Maybe Instructions
-findShortestInstruction = fmap codeMapToInstruction . shortestCodeMap
+solve :: [Barcode] -> Int
+solve = sum . map (length . findShortestInstruction)
 
-solve :: [Barcode] -> Maybe Int
-solve codes = do
-    shortestInstructions <- traverse findShortestInstruction codes
-    let lengths = map length shortestInstructions
-    pure $ sum lengths
-
-computeTotalInstructions :: IO (Maybe Int)
+computeTotalInstructions :: IO Int
 computeTotalInstructions = solve <$> readBarcodes
-
--- repl stuff
-exampleCode :: [Color]
-exampleCode = [R, R, G] ++ concat (replicate 2 [R, Wildcard, G])
-
-modExample :: [(Int, Color)]
-modExample = modCodes exampleCode 3
-
-exampleMap :: Map.Map Int [Color]
-exampleMap = Map.fromListWith (++) [(k, [v]) | (k, v) <- modExample]
