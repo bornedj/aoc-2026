@@ -68,3 +68,19 @@ o??v???y
 ??bg?v??
 ??b?????
 ???"""
+
+exampleTraceBox :: String
+exampleTraceBox = """...#..
+......
+F...F.
+L..7..
+......
+...#.."""
+
+solvedTraceBox :: String
+solvedTraceBox = """F-7#F7
+L.....
+F..JF.
+L..7..
+F.....
+L-J#LJ"""
