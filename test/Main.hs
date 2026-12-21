@@ -8,6 +8,7 @@ import DayOne
 import DayTwo
 import DayThree
 import DayFour
+import DayFive
 
 main :: IO ()
 main = hspec $ do
@@ -35,7 +36,7 @@ main = hspec $ do
             it "returns the correct result for my input" $ do
                 countRotatedTreeSquares `shouldReturn` 1219
     describe "day four" $ do
-        let shortestLength = fmap length . fmap findShortestInstruction . traverse parseColor
+        let shortestLength = fmap (length . findShortestInstruction) . traverse parseColor
         describe "part one" $ do
             it "returns example one" $ do
                 let barcode = "o??v???y"
@@ -59,6 +60,13 @@ main = hspec $ do
                 length . findShortestInstruction <$> barcode `shouldBe` Just 16
             it "returns the value for my unique input" $ do
                 computeLongInstruction `shouldReturn` 1989
+    describe "day five" $ do
+        describe "part one" $ do
+            it "returns the example" $ do
+                let traceBox = parseCandidateMap exampleTraceBox
+                DayFive.solve traceBox `shouldBe` 1853455
+            it "returns my custom input" $ do
+                DayFive.partOne `shouldReturn` 8071106047
 
 exampleBarcodes :: String
 exampleBarcodes = """rgbrgbrgbr
@@ -67,3 +75,15 @@ o??v???y
 ??bg?v??
 ??b?????
 ???"""
+
+exampleTraceBox :: String
+exampleTraceBox = """..........
+.|.F..|...
+..|....-..
+...L.F-..J
+L...#...-.
+.....-...|
+..7#L..|..
+|.........
+..||..-.-.
+.........."""

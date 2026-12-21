@@ -73,7 +73,7 @@ library
     import:           ghc-options
 
     -- Modules exported by the library.
-    exposed-modules: DayOne DayTwo DayThree DayFour
+    exposed-modules: DayOne DayTwo DayThree DayFour DayFive
 
     -- Modules included in this library but not exported.
     -- other-modules: DayOne
@@ -122,4 +122,5 @@ test-suite aoc2026-test
     build-depends:
         base ^>=4.21.3.0,
         aoc2026,
-        hspec
+        hspec,
+        containers
