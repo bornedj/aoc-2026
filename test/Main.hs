@@ -8,6 +8,7 @@ import DayOne
 import DayTwo
 import DayThree
 import DayFour
+import DayFive
 
 main :: IO ()
 main = hspec $ do
