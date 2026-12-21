@@ -2,7 +2,9 @@
 
 module Main (main) where
 
+import Control.Monad (join)
 import Test.Hspec
+
 import DayOne
 import DayTwo
 import DayThree
@@ -34,7 +36,7 @@ main = hspec $ do
             it "returns the correct result for my input" $ do
                 countRotatedTreeSquares `shouldReturn` 1219
     describe "day four" $ do
-        let shortestLength = fmap (length . findShortestInstruction) . traverse parseColor
+        let shortestLength = fmap length . join . fmap findShortestInstruction . traverse parseColor
         describe "part one" $ do
             it "returns example one" $ do
                 let barcode = "o??v???y"
