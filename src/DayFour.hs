@@ -60,3 +60,17 @@ solve = sum . map (length . findShortestInstruction)
 
 computeTotalInstructions :: IO Int
 computeTotalInstructions = solve <$> readBarcodes
+
+-- part two
+-- instead of line separated bar codes,
+-- its all one long barcode
+readLongBarcode :: IO Barcode
+readLongBarcode = do
+  parsed <- traverse parseColor . filter (/= '\n') <$> readFile "src/assets/day-four-input.txt"
+  maybe (fail "unexpected characters in input") pure parsed
+
+solve' :: Barcode -> Int
+solve' = length . findShortestInstruction
+
+computeLongInstruction :: IO Int
+computeLongInstruction = solve' <$> readLongBarcode

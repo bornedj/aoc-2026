@@ -53,7 +53,12 @@ main = hspec $ do
                 sum <$> traverse shortestLength (lines exampleBarcodes) `shouldBe` Just 16
             it "returns my unique output" $ do
                 computeTotalInstructions `shouldReturn` 7909
-                
+        describe "part two" $ do
+            it "returns the provided example" $ do
+                let barcode = traverse parseColor "rro???g?g?????r???????g???yy?v?o???vb?g???y??v?or????r?o????????r??v?r"
+                length . findShortestInstruction <$> barcode `shouldBe` Just 16
+            it "returns the value for my unique input" $ do
+                computeLongInstruction `shouldReturn` 1989
 
 exampleBarcodes :: String
 exampleBarcodes = """rgbrgbrgbr
