@@ -1,7 +1,11 @@
 module DayFour where
-import Data.List (group)
 
-data Color = R | O | Y | G | B | V | Wildcard deriving (Show, Eq)
+import Data.List (find)
+import Data.Map qualified as Map
+import Data.Set qualified as Set
+import Data.Maybe (fromMaybe)
+
+data Color = R | O | Y | G | B | V | Wildcard deriving (Show, Eq, Ord)
 
 type Barcode = [Color]
 
@@ -20,23 +24,53 @@ parseColor c = case c of
 
 readBarcodes :: IO [Barcode]
 readBarcodes = do
-    parsed <- traverse (traverse parseColor) . lines <$> readFile "src/assets/day-four-input.txt"
-    maybe (fail "unexpected characters in input") pure parsed
+  parsed <- traverse (traverse parseColor) . lines <$> readFile "src/assets/day-four-input.txt"
+  maybe (fail "unexpected characters in input") pure parsed
 
-isValidInstruction :: Barcode -> Instructions -> Bool
-isValidInstruction barcode instructions =
-    let codeLength = length barcode
-        repeatedInstruction = take codeLength $ cycle instructions
-    in all (\(instruction, code) -> code == Wildcard || instruction == code) (zip repeatedInstruction barcode)
+-- use modulo to group by positions
+-- consider R?GR?GRRG, with a group size of three
+-- R?GR?GRRG
+-- 012012012
+-- all positions are equivalent
+modCodes :: Barcode -> Int -> [(Int, Color)]
+modCodes code groupSize = zipWith (\color index -> (index `mod` groupSize, color)) code [0 ..]
 
-splitBarcode :: Barcode -> [(Color, Int)] 
-splitBarcode barcode = map countGroupLength $ group barcode
-    where
-        countGroupLength colorGroup@(color:_) = (color, length colorGroup)
-        countGroupLength [] = error "should be no empty inputs in read file"
+codeMap :: [(Int, Color)] -> Map.Map Int [Color]
+codeMap modcode = Map.fromListWith (++) [(k, [v]) | (k, v) <- modcode]
 
-findShortestInstruction :: Barcode -> Instructions
-findShortestInstruction barcode = undefined
+isValidMap :: Map.Map Int [Color] -> Bool
+isValidMap m = all predicate $ Map.toList m
+  where
+    predicate (_, positions) = case length (Set.fromList positions) of
+      0 -> error "a color must exist in the pattern"
+      1 -> True
+      2 -> Wildcard `elem` positions
+      _ -> False
 
-computeInstructionCount :: IO Int
-computeInstructionCount = undefined
+shortestCodeMap :: Barcode -> Maybe (Map.Map Int [Color])
+shortestCodeMap barcode = find isValidMap $ map (codeMap . modCodes barcode) [1..(length barcode)]
+
+codeMapToInstruction :: Map.Map Int [Color] -> Instructions
+codeMapToInstruction = foldr (\(_, colors) acc -> fromMaybe R (find (/= Wildcard) colors):acc) [] . Map.toList
+
+findShortestInstruction :: Barcode -> Maybe Instructions
+findShortestInstruction = fmap codeMapToInstruction . shortestCodeMap
+
+solve :: [Barcode] -> Maybe Int
+solve codes = do
+    shortestInstructions <- traverse findShortestInstruction codes
+    let lengths = map length shortestInstructions
+    pure $ sum lengths
+
+computeTotalInstructions :: IO (Maybe Int)
+computeTotalInstructions = solve <$> readBarcodes
+
+-- repl stuff
+exampleCode :: [Color]
+exampleCode = [R, R, G] ++ concat (replicate 2 [R, Wildcard, G])
+
+modExample :: [(Int, Color)]
+modExample = modCodes exampleCode 3
+
+exampleMap :: Map.Map Int [Color]
+exampleMap = Map.fromListWith (++) [(k, [v]) | (k, v) <- modExample]
