@@ -73,9 +73,7 @@ type CornerPos = (Position, Corner)
 
 findCorners :: TraceBoxMap -> [CornerPos]
 findCorners tbMap =
-    let keys = Map.keys tbMap
-        maxWidth = maximum $ map snd keys
-        maxHeight = maximum $ map fst keys
+    let (maxHeight, maxWidth) = fst (Map.findMax tbMap)
     in [((0,0), TopLeft), ((0,maxWidth), TopRight), ((maxHeight,0), BottomLeft), ((maxHeight, maxWidth), BottomRight)]
 
 mapCorners :: [CornerPos] -> TraceBoxMap -> TraceBoxMap
