@@ -2,6 +2,8 @@ module DayFive where
 
 import Data.Map.Strict qualified as Map
 import qualified Data.Bifunctor
+import Data.List (nub)
+
 data Trace = Obstruction | Damaged | Vertical | Horizontal | BelowAndRight | BelowAndLeft | AboveAndRight | AboveAndLeft 
   deriving (Show, Eq)
 
@@ -15,6 +17,8 @@ basePrintTime t = case t of
   BelowAndLeft -> 7
   AboveAndRight -> 11
   AboveAndLeft -> 13
+  Obstruction -> 0
+  Damaged -> 0
     
 
 parseTraces :: Char -> Maybe Trace
@@ -63,6 +67,28 @@ above = (-1, 0)
 allDirections :: [Direction]
 allDirections = [left, right, above, below]
 
+data Corner = TopLeft | TopRight | BottomLeft | BottomRight deriving (Show)
+
+type CornerPos = (Position, Corner)
+
+findCorners :: TraceBoxMap -> [CornerPos]
+findCorners tbMap =
+    let keys = Map.keys tbMap
+        maxWidth = maximum $ map snd keys
+        maxHeight = maximum $ map fst keys
+    in [((0,0), TopLeft), ((0,maxWidth), TopRight), ((maxHeight,0), BottomLeft), ((maxHeight, maxWidth), BottomRight)]
+
+mapCorners :: [CornerPos] -> TraceBoxMap -> TraceBoxMap
+mapCorners corners tbMap
+    | length (nub (map fst corners)) /= 4 = error "trace box is one dimensional"
+    | otherwise = foldr (\(pos, corner) acc -> Map.insert pos (toTraceType corner)  acc) tbMap corners
+        where
+            toTraceType corner = case corner of
+                TopRight -> BelowAndLeft
+                TopLeft -> BelowAndRight
+                BottomRight -> AboveAndLeft
+                BottomLeft -> AboveAndRight
+
 travelTraceBox :: [Direction] -> Position -> TraceBoxMap -> Maybe Trace
 travelTraceBox directions pos boxMap =
     let key = foldr (\(rowMove, colMove) currentPos -> Data.Bifunctor.bimap (rowMove +) (colMove +) currentPos) pos directions
@@ -72,3 +98,9 @@ hasObstructiveNeighbor :: Position -> TraceBoxMap -> Bool
 hasObstructiveNeighbor position traceMap =
     let neighbors = map (\direction -> travelTraceBox [direction] position traceMap) allDirections
     in elem (Just Obstruction) neighbors
+
+repl :: IO TraceBoxMap
+repl = do
+   tbm <- traceBoxMap <$> readTraceBox 
+   let corners = findCorners tbm
+   pure $ mapCorners corners tbm
