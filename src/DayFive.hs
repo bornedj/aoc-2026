@@ -2,22 +2,31 @@ module DayFive where
 
 import Data.Map.Strict qualified as Map
 import qualified Data.Bifunctor
+data Trace = Obstruction | Damaged | Vertical | Horizontal | BelowAndRight | BelowAndLeft | AboveAndRight | AboveAndLeft 
+  deriving (Show, Eq)
 
 type PrintTime = Int
 
-data Trace = Obstruction | Damaged | Vertical PrintTime | Horizontal PrintTime | BelowAndRight PrintTime | BelowAndLeft PrintTime | AboveAndRight PrintTime | AboveAndLeft PrintTime
-  deriving (Show, Eq)
+basePrintTime :: Trace -> PrintTime
+basePrintTime t = case t of
+  Vertical -> 2
+  Horizontal -> 3
+  BelowAndRight -> 5
+  BelowAndLeft -> 7
+  AboveAndRight -> 11
+  AboveAndLeft -> 13
+    
 
 parseTraces :: Char -> Maybe Trace
 parseTraces c = case c of
   '#' -> Just Obstruction
   '.' -> Just Damaged
-  '|' -> Just (Vertical 2)
-  '-' -> Just (Horizontal 3)
-  'F' -> Just (BelowAndRight 5)
-  '7' -> Just (BelowAndLeft 7)
-  'L' -> Just (AboveAndRight 11)
-  'J' -> Just (AboveAndLeft 13)
+  '|' -> Just Vertical
+  '-' -> Just Horizontal
+  'F' -> Just BelowAndRight
+  '7' -> Just BelowAndLeft
+  'L' -> Just AboveAndRight
+  'J' -> Just AboveAndLeft
   _ -> Nothing
 
 readTraceBox :: IO [[Trace]]
