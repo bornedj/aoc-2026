@@ -30,7 +30,7 @@ parseCandidate c = case c of
   'L' -> [AboveAndRight]
   'J' -> [AboveAndLeft]
   _ -> error "Unexpected char in problem input"
-    
+
 
 readCandidateMap :: IO CandidateMap
 readCandidateMap = do
@@ -43,6 +43,20 @@ type CandidateMap = Map.Map Position [Shape]
 
 -- Left' and Right' to not conflict with Prelude Left and Right
 data Direction = Left' | Right' | Down | Up  deriving (Show, Bounded, Enum)
+
+opposite :: Direction -> Direction
+opposite d = case d of 
+    Left' -> Right'
+    Right' -> Left'
+    Down -> Up
+    Up -> Down
+
+offsetBy :: Direction -> Position -> Position
+offsetBy direction (r, c) = case direction of
+    Left' -> (r, c - 1)
+    Right' -> (r, c + 1)
+    Up -> (r - 1, c)
+    Down -> (r + 1, c)
 
 allDirections :: [Direction]
 allDirections = [minBound .. maxBound]
@@ -57,7 +71,12 @@ connections s = case s of
     AboveAndRight -> [Up, Right']
 
 deduceTraceType :: Position -> CandidateMap -> [Shape]
-deduceTraceType = undefined
+deduceTraceType pos cMap = undefined
+
+getNeighbors :: Position -> CandidateMap -> [(Direction, [Shape])]
+getNeighbors pos cMap =
+    let lookups = map (\direction -> (direction, Map.findWithDefault [] (offsetBy direction pos) cMap)) allDirections
+    in [neighbor | neighbor <- lookups, not (null (snd neighbor))]
 
 -- - Each cell holds a set of candidates. A known trace has one candidate, and a damaged cell starts with all six shapes. Map Position [Shape] or Map Position (Set Shape) both work.
 -- - Keep obstructions out of the candidate map. That way "neighbor not in the map" means "obstruction or off the grid", and both are handled the same way: they never connect. This changes Trace: Obstruction and Damaged describe tiles in the input, not shapes a cell can be. Consider a Shape type with only the six traces, used for candidates. Damaged then only exists while parsing.
