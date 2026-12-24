@@ -4,10 +4,9 @@ import Data.Map.Strict qualified as Map
 
 data Shape = Vertical | Horizontal | BelowAndRight | BelowAndLeft | AboveAndRight | AboveAndLeft deriving (Show, Eq, Enum, Bounded)
 
+-- represents a cell whose value is undetermined
 allShapes :: [Shape]
 allShapes = [minBound .. maxBound]
-
-data Trace = Obstruction | Damaged | Filled Shape deriving (Show, Eq)
 
 type PrintTime = Int
 
@@ -20,54 +19,27 @@ basePrintTime t = case t of
   AboveAndRight -> 11
   AboveAndLeft -> 13
 
-parseTraces :: Char -> Maybe Trace
-parseTraces c = case c of
-  '#' -> Just Obstruction
-  '.' -> Just Damaged
-  '|' -> Just (Filled Vertical)
-  '-' -> Just (Filled Horizontal)
-  'F' -> Just (Filled BelowAndRight)
-  '7' -> Just (Filled BelowAndLeft)
-  'L' -> Just (Filled AboveAndRight)
-  'J' -> Just (Filled AboveAndLeft)
-  _ -> Nothing
+parseCandidate :: Char -> [Shape]
+parseCandidate c = case c of
+  '#' -> []
+  '.' -> allShapes
+  '|' -> [Vertical]
+  '-' -> [Horizontal]
+  'F' -> [BelowAndRight]
+  '7' -> [BelowAndLeft]
+  'L' -> [AboveAndRight]
+  'J' -> [AboveAndLeft]
+  _ -> error "Unexpected char in problem input"
+    
 
-readTraceBox :: IO [[Trace]]
-readTraceBox = do
-  parsed <- traverse (traverse parseTraces) . lines <$> readFile "src/assets/day-five-input.txt"
-  maybe (fail "unexpected characters in input") pure parsed
+readCandidateMap :: IO CandidateMap
+readCandidateMap = do
+    parsed <- map (map parseCandidate) . lines <$> readFile "src/assets/day-five-input.txt"
+    pure $ Map.fromList [ ((r,c), shape) | (r, cols) <- zip [0..] parsed, (c, shape) <- zip [0..] cols, not (null shape) ]
 
 type Position = (Int, Int)
 
-type TraceBoxMap = Map.Map Position Trace
-
 type CandidateMap = Map.Map Position [Shape]
-
-candidateMap :: [[Trace]] -> CandidateMap
-candidateMap traceBox = Map.fromList
-    [ ((r, c), shape)
-    | (r, cols) <- zip [0 ..] traceBox,
-      (c, shape) <- zip [0 ..] (map traceToCandidateList cols),
-      not (null shape)
-    ]
-    where
-        traceToCandidateList t = case t of
-            Filled Vertical -> [Vertical]
-            Filled Horizontal -> [Horizontal]
-            Filled BelowAndRight -> [BelowAndRight]
-            Filled BelowAndLeft -> [BelowAndLeft]
-            Filled AboveAndLeft -> [AboveAndLeft]
-            Filled AboveAndRight -> [AboveAndRight]
-            Damaged -> allShapes
-            Obstruction -> []
-
-traceBoxMap :: [[Trace]] -> TraceBoxMap
-traceBoxMap traceBox =
-  Map.fromList
-    [ ((r, c), trace')
-    | (r, cols) <- zip [0 ..] traceBox,
-      (c, trace') <- zip [0 ..] cols
-    ]
 
 -- Left' and Right' to not conflict with Prelude Left and Right
 data Direction = Left' | Right' | Down | Up  deriving (Show, Bounded, Enum)
@@ -84,11 +56,8 @@ connections s = case s of
     AboveAndLeft -> [Up, Left']
     AboveAndRight -> [Up, Right']
 
-deduceTraceType :: Position -> CandidateMap -> Trace
+deduceTraceType :: Position -> CandidateMap -> [Shape]
 deduceTraceType = undefined
-
-repl :: IO CandidateMap
-repl = candidateMap <$> readTraceBox
 
 -- - Each cell holds a set of candidates. A known trace has one candidate, and a damaged cell starts with all six shapes. Map Position [Shape] or Map Position (Set Shape) both work.
 -- - Keep obstructions out of the candidate map. That way "neighbor not in the map" means "obstruction or off the grid", and both are handled the same way: they never connect. This changes Trace: Obstruction and Damaged describe tiles in the input, not shapes a cell can be. Consider a Shape type with only the six traces, used for candidates. Damaged then only exists while parsing.
