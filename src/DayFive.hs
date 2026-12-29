@@ -25,8 +25,7 @@ parseCandidateMap s = let parsed = map (map parseCandidate) $ lines s
     in Map.fromList [ ((r,c), shape) | (r, cols) <- zip [0..] parsed, (c, shape) <- zip [0..] cols, not (null shape) ]
 
 readCandidateMap :: IO CandidateMap
-readCandidateMap = do
-    parseCandidateMap <$> readFile "src/assets/day-five-input.txt"
+readCandidateMap = parseCandidateMap <$> readFile "src/assets/day-five-input.txt"
 
 type Position = (Int, Int)
 
@@ -64,11 +63,13 @@ connections s = case s of
 deduceTraceType :: Position -> CandidateMap -> [Shape] -> [Shape]
 deduceTraceType pos cMap = filter (\shape -> all (directionAllows shape) allDirections)
     where
+        canConnect :: Direction -> Shape -> Bool
+        canConnect d s = d `elem` connections s
         directionAllows :: Shape -> Direction -> Bool
         directionAllows s d =
-            let neighbor = Map.findWithDefault [] (offsetBy d pos) cMap
-            in if d `elem` connections s then opposite d `elem` concatMap connections neighbor
-               else null neighbor || any (notElem (opposite d) . connections) neighbor
+            let neighborCandidates = Map.findWithDefault [] (offsetBy d pos) cMap
+            in if canConnect d s then any (elem (opposite d) . connections) neighborCandidates
+               else null neighborCandidates || any (notElem (opposite d) . connections) neighborCandidates
 
 deduceMap :: CandidateMap -> CandidateMap
 deduceMap cMap =
@@ -89,7 +90,7 @@ basePrintTime t = case t of
   AboveAndLeft -> 13
 
 computePrintTime :: Position -> Shape -> Int
-computePrintTime pos shape = (1 + fst pos + (snd pos * 1000)) * basePrintTime shape
+computePrintTime (row, col) shape = (1 + row + (col * 1000)) * basePrintTime shape
 
 solve :: CandidateMap -> Int
 solve cMap =
@@ -98,9 +99,3 @@ solve cMap =
 
 partOne :: IO Int
 partOne = solve <$> readCandidateMap
-
--- - Each cell holds a set of candidates. A known trace has one candidate, and a damaged cell starts with all six shapes. Map Position [Shape] or Map Position (Set Shape) both work.
--- - Keep obstructions out of the candidate map. That way "neighbor not in the map" means "obstruction or off the grid", and both are handled the same way: they never connect. This changes Trace: Obstruction and Damaged describe tiles in the input, not shapes a cell can be. Consider a Shape type with only the six traces, used for candidates. Damaged then only exists while parsing.
--- - connections :: Shape -> [Direction] is where this design pays off. Each candidate check is just a membership test.
--- - opposite :: Direction -> Direction. With your offset tuples it's negating both parts. A Direction type with four constructors would read better and lets you write [minBound .. maxBound] for all four directions.
--- - The result: a cell with exactly one remaining candidate is solved. Anything with more stays damaged, which is why most of the interior of solvedTraceBox stays ..
