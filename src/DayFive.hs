@@ -102,6 +102,22 @@ solve cMap =
 partOne :: IO Int
 partOne = solve <$> readCandidateMap
 
+type ChainId = Int
+
+type ChainMap = Map.Map Position ChainId
+
+type Chain = [Position]
+
+determineChains :: CandidateMap -> ChainMap
+determineChains = undefined
+
+followChain :: Position -> Chain -> CandidateMap -> Chain
+followChain pos chain cMap = case Map.lookup pos cMap of
+  Just [shape]
+    | pos `notElem` chain ->
+        foldl' (\chain' direction -> followChain (offsetBy direction pos) chain' cMap) (pos : chain) (connections shape)
+  _ -> chain
+
 -- Part two: every trace must form one circuit through all non-obstruction
 -- cells (a Hamiltonian cycle). Part one's mutual-connection rule is purely
 -- local, so it can't rule out small closed loops; that needs these steps:
