@@ -101,3 +101,19 @@ solve cMap =
 
 partOne :: IO Int
 partOne = solve <$> readCandidateMap
+
+-- Part two: every trace must form one circuit through all non-obstruction
+-- cells (a Hamiltonian cycle). Part one's mutual-connection rule is purely
+-- local, so it can't rule out small closed loops; that needs these steps:
+--
+-- 1. Track chains: determined connections link cells into chains, each with
+--    two loose ends (union-find, or a Map from position to chain id).
+-- 2. Add a no-early-loop rule to deduceTraceType: a shape that connects to the
+--    other end of its own chain is invalid unless that chain already contains
+--    every cell. Run it in the same until-nothing-changes loop as part one.
+-- 3. If deduction stalls with cells still undetermined, search: pick the cell
+--    with the fewest candidates, assume each one, rerun deduction, and drop
+--    the branch if any cell has no candidates left or a loop closed early.
+--    Return solutions as a lazy list so taking the first one stops the search.
+-- 4. Verify: following connections from any cell returns to it after exactly
+--    as many steps as there are non-obstruction cells.
