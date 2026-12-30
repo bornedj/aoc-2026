@@ -62,24 +62,28 @@ connections s = case s of
   AboveAndLeft -> [Up, Left']
   AboveAndRight -> [Up, Right']
 
-deduceTraceType :: Position -> CandidateMap -> [Shape] -> [Shape]
-deduceTraceType pos cMap = filter (\shape -> all (directionAllows shape) allDirections)
+type Rule = CandidateMap -> Position -> Shape -> Bool
+
+connectsMutually :: Rule
+connectsMutually cMap pos shape =
+  let neighborCandidates = [(d, candidates) | d <- allDirections, let candidates = Map.findWithDefault [] (offsetBy d pos) cMap]
+   in all (uncurry directionAllows) neighborCandidates
   where
     canConnect :: Direction -> Shape -> Bool
     canConnect d s = d `elem` connections s
-    directionAllows :: Shape -> Direction -> Bool
-    directionAllows s d =
-      let neighborCandidates = Map.findWithDefault [] (offsetBy d pos) cMap
-       in if canConnect d s
-            then any (elem (opposite d) . connections) neighborCandidates
-            else null neighborCandidates || any (notElem (opposite d) . connections) neighborCandidates
+    directionAllows :: Direction -> [Shape] -> Bool
+    directionAllows d nc =
+      if canConnect d shape
+        then any (elem (opposite d) . connections) nc
+        else null nc || any (notElem (opposite d) . connections) nc
 
-deduceMap :: CandidateMap -> CandidateMap
-deduceMap cMap =
-  let mapped = Map.mapWithKey deduce cMap
-   in if mapped == cMap then mapped else deduceMap mapped
-  where
-    deduce pos = deduceTraceType pos cMap
+deduceMapWith :: [Rule] -> CandidateMap -> CandidateMap
+deduceMapWith [] _ = error "must pass rules for candidate mapping"
+deduceMapWith rules cMap =
+    let mapped = Map.mapWithKey deduce cMap
+    in if mapped == cMap then mapped else deduceMapWith rules mapped
+    where
+        deduce pos = filter (\shape -> all (\rule -> rule cMap pos shape) rules)
 
 type PrintTime = Int
 
@@ -97,7 +101,7 @@ computePrintTime (row, col) shape = (1 + row + (col * 1000)) * basePrintTime sha
 
 solve :: CandidateMap -> Int
 solve cMap =
-  let filteredMap = Map.map head . Map.filter ((== 1) . length) $ deduceMap cMap
+  let filteredMap = Map.map head . Map.filter ((== 1) . length) $ deduceMapWith [connectsMutually] cMap
    in sum . Map.elems $ Map.mapWithKey computePrintTime filteredMap
 
 partOne :: IO Int
@@ -117,8 +121,8 @@ determineChains candidates =
     insertChain pos chainMap = Map.union chainMap $ Map.fromSet (const pos) $ followChain pos Set.empty candidates
     createChainMap :: Position -> ChainMap -> ChainMap
     createChainMap pos chainMap
-        | Map.member pos chainMap = chainMap
-        | otherwise = insertChain pos chainMap
+      | Map.member pos chainMap = chainMap
+      | otherwise = insertChain pos chainMap
 
 followChain :: Position -> Chain -> CandidateMap -> Chain
 followChain pos chain cMap = case Map.lookup pos cMap of
@@ -126,6 +130,9 @@ followChain pos chain cMap = case Map.lookup pos cMap of
     | pos `Set.notMember` chain ->
         foldl' (\chain' direction -> followChain (offsetBy direction pos) chain' cMap) (pos `Set.insert` chain) (connections shape)
   _ -> chain
+
+partTwo :: IO Int
+partTwo = undefined
 
 -- Part two: every trace must form one circuit through all non-obstruction
 -- cells (a Hamiltonian cycle). Part one's mutual-connection rule is purely
