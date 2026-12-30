@@ -1,6 +1,7 @@
 module DayFive where
 
 import Data.Map.Strict qualified as Map
+import Data.Set qualified as Set
 
 data Shape = Vertical | Horizontal | BelowAndRight | BelowAndLeft | AboveAndRight | AboveAndLeft deriving (Show, Eq, Enum, Bounded)
 
@@ -102,20 +103,28 @@ solve cMap =
 partOne :: IO Int
 partOne = solve <$> readCandidateMap
 
-type ChainId = Int
+type ChainId = Position
 
 type ChainMap = Map.Map Position ChainId
 
-type Chain = [Position]
+type Chain = Set.Set Position
 
 determineChains :: CandidateMap -> ChainMap
-determineChains = undefined
+determineChains candidates =
+  let identifiedTraceKeys = Map.keys $ Map.filter ((== 1) . length) candidates
+   in foldr createChainMap Map.empty identifiedTraceKeys
+  where
+    insertChain pos chainMap = foldr (`Map.insert` pos) chainMap $ followChain pos Set.empty candidates
+    createChainMap :: Position -> ChainMap -> ChainMap
+    createChainMap pos chainMap
+        | Map.member pos chainMap = chainMap
+        | otherwise = insertChain pos chainMap
 
 followChain :: Position -> Chain -> CandidateMap -> Chain
 followChain pos chain cMap = case Map.lookup pos cMap of
   Just [shape]
-    | pos `notElem` chain ->
-        foldl' (\chain' direction -> followChain (offsetBy direction pos) chain' cMap) (pos : chain) (connections shape)
+    | pos `Set.notMember` chain ->
+        foldl' (\chain' direction -> followChain (offsetBy direction pos) chain' cMap) (pos `Set.insert` chain) (connections shape)
   _ -> chain
 
 -- Part two: every trace must form one circuit through all non-obstruction
