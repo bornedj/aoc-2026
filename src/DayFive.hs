@@ -114,7 +114,7 @@ determineChains candidates =
   let identifiedTraceKeys = Map.keys $ Map.filter ((== 1) . length) candidates
    in foldr createChainMap Map.empty identifiedTraceKeys
   where
-    insertChain pos chainMap = foldr (`Map.insert` pos) chainMap $ followChain pos Set.empty candidates
+    insertChain pos chainMap = Map.union chainMap $ Map.fromSet (const pos) $ followChain pos Set.empty candidates
     createChainMap :: Position -> ChainMap -> ChainMap
     createChainMap pos chainMap
         | Map.member pos chainMap = chainMap
